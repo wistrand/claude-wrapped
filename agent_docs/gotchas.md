@@ -25,6 +25,10 @@ this was written; the file formats are undocumented and may change between Claud
 - **Subagent transcripts are separate files** under a `subagents/` directory inside a session directory. They count toward tokens and tools but not sessions or prompts.
 - **Resumed sessions may repeat records** (inferred, not confirmed). Records are deduplicated by `uuid` across all files to be safe.
 
+- **`history.jsonl` only holds prompts typed in the terminal.** Sessions run from an editor extension or the desktop app leave transcripts but no history rows. A user reported "21 prompts" because history was preferred whenever it had any rows; transcript prompts are now merged in.
+- **The merge can count a prompt twice.** History and transcript are matched by text or by time (`MATCH_MS`), not by an id. A prompt that was queued for a while and also contained a paste matches on neither. On the author's data about 2% of window prompts were unmatched; how many of those are double counts is not known.
+- **Never filter one source by year and not the other.** Transcripts once ignored `--year`, so a 2025 recap showed this month's tool counts.
+
 ## Runtime traps
 
 - **Node strips types; it does not compile.** Syntax that needs code generation (enums, namespaces, parameter properties, decorators) is a load-time error. Keep to type annotations, interfaces and `import type`.

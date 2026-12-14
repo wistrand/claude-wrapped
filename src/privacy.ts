@@ -240,7 +240,8 @@ export function audit(stats: unknown, needles: string[], extraAllowed: Set<strin
   const lowered = needles.filter((n) => n.length >= 3).map((n) => n.toLowerCase());
   const walk = (v: unknown, path: string) => {
     if (typeof v === "string") {
-      if (!ALLOWED.has(v) && !extraAllowed.has(v) && !PATTERNS.some((p) => p.test(v))) bad.push(path);
+      // An empty string is how a missing date is written (no transcripts in the year).
+      if (v !== "" && !ALLOWED.has(v) && !extraAllowed.has(v) && !PATTERNS.some((p) => p.test(v))) bad.push(path);
       const low = v.toLowerCase();
       // Not a leak: a needle that is itself an allowlisted word (a user called "max" or "git"),
       // or a project name the user asked to show (extraAllowed; a folder name cannot hold a path).

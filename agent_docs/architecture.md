@@ -24,20 +24,27 @@ runs four steps in order and holds no logic of its own:
 Claude Code prunes transcripts but keeps the prompt history, so the two inputs cover
 different spans (see [gotchas.md](gotchas.md)).
 
-| Source                          | Covers                  | Feeds                                                                     |
-|---------------------------------|-------------------------|---------------------------------------------------------------------------|
-| `~/.claude/history.jsonl`       | calendar year, complete | `prompts`, `hours`, `weekdays`, `days`, `projects`, `range`               |
-| `~/.claude/projects/**/*.jsonl` | retention window only   | tokens, tools, commands, languages, lines, models, time, habits, `window` |
+| Source                          | Covers                               | Feeds                                                                                                   |
+|---------------------------------|--------------------------------------|---------------------------------------------------------------------------------------------------------|
+| `~/.claude/history.jsonl`       | calendar year, terminal prompts only | `prompts`, `hours`, `weekdays`, `days`, `projects`, `range`                                             |
+| `~/.claude/projects/**/*.jsonl` | retention window only                | tokens, tools, commands, languages, lines, models, time, habits, `window`; prompts missing from history |
 
-`PromptAgg` in `src/collect.ts` holds the prompt-level counters and is filled once from
-each source. `Stats.fullYear` says which one was used for the year-level fields; when
-`history.jsonl` is missing, the transcript aggregate stands in and the "year" is the window.
+`PromptAgg` in `src/collect.ts` holds the prompt-level counters. One is filled from
+history, one from transcripts (the window). A transcript prompt that history does not
+hold is also added to the history aggregate: `HistoryIndex` decides that by same text on
+the same day, or any history entry within `MATCH_MS`. `Stats.fullYear` is false when
+history has nothing for the year; the transcript aggregate then stands in and the "year"
+is the window.
 
-`readHistory()` keeps one calendar year: the one given with `--year=YYYY`, otherwise the
-year of the newest history entry. In the first days of January (`JANUARY_GRACE_DAYS`) it
-picks the year that just ended, so a recap run after New Year is not nearly empty.
+`collect()` settles one calendar year before counting and holds both sources to it: the
+one given with `--year=YYYY`, otherwise the year of the newest history entry or transcript
+file. In the first days of January (`JANUARY_GRACE_DAYS`) it picks the year that just
+ended, so a recap run after New Year is not nearly empty. `wrapped.ts` prints how many
+prompts each source contributed; ask for that line when someone reports a wrong count.
 
-When no transcripts survive pruning, `hasWindow` in `src/template.html` is false and every
+The data directory is `~/.claude`, or `CLAUDE_CONFIG_DIR` when that is set.
+
+When no transcripts fall in the year, `hasWindow` in `src/template.html` is false and every
 slide marked `win: true` is skipped; `derive()` then uses the `none` archetype.
 
 ## The Stats object

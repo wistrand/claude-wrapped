@@ -32,8 +32,9 @@ async function main() {
   }
 
   const home = homedir();
-  const claudeDir = join(home, ".claude");
-  const { stats, projectNames } = await collect(join(claudeDir, "projects"), join(claudeDir, "history.jsonl"), showProjects, year);
+  // Claude Code keeps its data elsewhere when CLAUDE_CONFIG_DIR is set.
+  const claudeDir = process.env.CLAUDE_CONFIG_DIR || join(home, ".claude");
+  const { stats, projectNames, sources } = await collect(join(claudeDir, "projects"), join(claudeDir, "history.jsonl"), showProjects, year);
   if (!stats.prompts.total) throw new Error(`no prompts found under ${claudeDir}`);
 
   audit(stats, [home, basename(home)], showProjects ? new Set(projectNames) : new Set());
@@ -48,6 +49,7 @@ async function main() {
   await mkdir(here("./dist/"), { recursive: true });
   await writeFile(here("./dist/claude-wrapped.html"), html);
   await writeFile(here("./dist/stats.json"), JSON.stringify(data, null, 2));
+  console.log(`read ${claudeDir}: ${sources.history} prompts in history.jsonl for ${sources.year}, ${sources.transcriptOnly} more found only in ${sources.transcriptFiles} transcript files`);
   console.log(`dist/claude-wrapped.html: ${stats.prompts.total} prompts ${stats.range.first} to ${stats.range.last}; transcripts ${stats.window.first || "none"} to ${stats.window.last || "none"}`);
 }
 

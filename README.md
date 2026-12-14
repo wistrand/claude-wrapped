@@ -24,8 +24,9 @@ node wrapped.ts
 xdg-open dist/claude-wrapped.html    # or open the file in any browser
 ```
 
-The recap covers the calendar year of your most recent prompt (the year that just ended,
-if you run it in the first two weeks of January). For another year:
+The recap covers the calendar year of your most recent activity (the year that just ended,
+if you run it in the first two weeks of January). It reads `~/.claude`, or the directory in
+`CLAUDE_CONFIG_DIR` if you set one. For another year:
 
 ```bash
 node wrapped.ts --year=2025
@@ -84,7 +85,9 @@ Claude Code deletes session transcripts after a retention period (`cleanupPeriod
 `~/.claude/settings.json`, 30 days unless you change it). Token, tool, code and model
 numbers come from transcripts, so they cover only what is still on disk; the page marks
 those cards with the window they cover. Prompt counts and the calendar come from
-`~/.claude/history.jsonl`, which keeps the whole year. Raising `cleanupPeriodDays` makes
+`~/.claude/history.jsonl`, which keeps the whole year but only holds prompts typed in
+the terminal. Prompts sent from an editor extension or the desktop app are counted from
+transcripts, so for those the retention window applies too. Raising `cleanupPeriodDays` makes
 next year's recap cover more.
 
 ## Output

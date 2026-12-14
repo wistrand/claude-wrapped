@@ -5,7 +5,7 @@ import {
   replyPhraseCounts, slashLabel, tellLabels, toolLabel,
 } from "./privacy.ts";
 import { createReadStream } from "node:fs";
-import { readdir } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 
 export interface Ranked { label: string; count: number }
 
@@ -91,7 +91,11 @@ const ranked = (m: Map<string, number>, n: number): Ranked[] =>
 // Records worth parsing. Everything else (request blobs, snapshots) is skipped unparsed.
 const WANTED = ['"type":"user"', '"type":"assistant"', '"type":"system"'];
 
-export interface CollectResult { stats: Stats; projectNames: string[] }
+export interface CollectResult {
+  stats: Stats; projectNames: string[];
+  // Where the prompt count came from, for the summary line printed by wrapped.ts.
+  sources: { year?: number; history: number; transcriptOnly: number; transcriptFiles: number };
+}
 
 // Upper word-count bound of each prompt length bucket; one more bucket holds the rest.
 // The page labels in template.html (lengthLabels) must match.
@@ -184,11 +188,11 @@ class PromptAgg {
   }
 }
 
-// history.jsonl outlives transcript pruning: one record per submitted prompt.
-// One calendar year is counted: the given one, or the year of the newest entry
-// (the previous year during the first JANUARY_GRACE_DAYS days of January).
-async function readHistory(path: string, year?: number): Promise<PromptAgg> {
-  const rows: { display: string; timestamp: number; project: string; pastedContents?: Record<string, unknown> }[] = [];
+// history.jsonl outlives transcript pruning: one record per prompt submitted in the terminal.
+// Prompts sent from an editor extension or the desktop app are not in it.
+interface HistoryRow { display: string; timestamp: number; project: string; pastedContents?: Record<string, unknown> }
+async function loadHistory(path: string): Promise<HistoryRow[]> {
+  const rows: HistoryRow[] = [];
   try {
     for await (const line of readLines(path)) {
       try { const o = JSON.parse(line); if (typeof o.timestamp === "number" && typeof o.display === "string") rows.push(o); } catch { /* skip */ }
@@ -196,24 +200,31 @@ async function readHistory(path: string, year?: number): Promise<PromptAgg> {
   } catch (e) {
     if (!notFound(e)) throw e;
   }
-  const agg = new PromptAgg();
-  if (!rows.length) return agg;
-  let newest = 0;
-  for (const r of rows) if (r.timestamp > newest) newest = r.timestamp;
-  const last = new Date(newest);
-  let target = year ?? last.getFullYear();
-  // Early in January the recap people want is the year that just ended.
-  if (year === undefined && last.getMonth() === 0 && last.getDate() <= JANUARY_GRACE_DAYS &&
-    rows.some((r) => new Date(r.timestamp).getFullYear() === target - 1)) target--;
-  for (const r of rows) {
-    const when = new Date(r.timestamp);
-    if (when.getFullYear() !== target) continue;
-    const slash = SLASH_RE.exec(r.display);
-    if (slash) { agg.addSlash(slash[1]); continue; }
-    const pasted = r.display.includes("[Pasted") || (!!r.pastedContents && Object.keys(r.pastedContents).length > 0);
-    agg.add(r.display, when, String(r.project), r.project, pasted);
+  return rows;
+}
+
+// Transcript prompts that are not already in history are added to the history counts.
+// A prompt is "already there" when history holds the same text on the same day, or any
+// entry within MATCH_MS of it (history shortens pasted text, so text alone is not enough).
+const MATCH_MS = 15_000;
+class HistoryIndex {
+  private texts = new Map<string, number>();
+  private times: number[] = [];
+  private used: Uint8Array = new Uint8Array(0);
+  add(text: string, when: Date) {
+    bump(this.texts, `${dayKey(when)}\n${text.trim()}`);
+    this.times.push(when.getTime());
   }
-  return agg;
+  seal() { this.times.sort((a, b) => a - b); this.used = new Uint8Array(this.times.length); }
+  take(text: string, when: Date): boolean {
+    const key = `${dayKey(when)}\n${text.trim()}`, left = this.texts.get(key) ?? 0;
+    if (left > 0) { this.texts.set(key, left - 1); return true; }
+    const t = when.getTime();
+    let lo = 0, hi = this.times.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (this.times[mid] < t - MATCH_MS) lo = mid + 1; else hi = mid; }
+    for (let i = lo; i < this.times.length && this.times[i] <= t + MATCH_MS; i++) if (!this.used[i]) { this.used[i] = 1; return true; }
+    return false;
+  }
 }
 
 export async function collect(root: string, historyPath: string, showProjects: boolean, year?: number): Promise<CollectResult> {
@@ -235,17 +246,59 @@ export async function collect(root: string, historyPath: string, showProjects: b
 
   // A missing projects directory is not an error: history.jsonl alone still gives a recap.
   const projectDirs = await readdir(root, { withFileTypes: true }).catch((e) => { if (notFound(e)) return []; throw e; });
+  const transcripts: { path: string; project: string; mtime: number }[] = [];
   for (const proj of projectDirs) {
     if (!proj.isDirectory()) continue;
-    for await (const path of walk(`${root}/${proj.name}`)) {
+    for await (const path of walk(`${root}/${proj.name}`)) transcripts.push({ path, project: proj.name, mtime: (await stat(path)).mtimeMs });
+  }
+
+  // The year is settled before anything is counted, and both sources are held to it, or the
+  // page would mix two periods (a 2025 recap with this month's tool counts). It is the year
+  // of the newest activity in either source: history alone can be stale for someone who
+  // moved from the terminal to an editor extension. Early in January it is the year that
+  // just ended, if there is anything from it.
+  const rows = await loadHistory(historyPath);
+  const stamps = [...rows.map((r) => r.timestamp), ...transcripts.map((t) => t.mtime)];
+  let targetYear = year;
+  if (targetYear === undefined && stamps.length) {
+    const last = new Date(stamps.reduce((a, b) => Math.max(a, b), 0));
+    targetYear = last.getFullYear();
+    if (last.getMonth() === 0 && last.getDate() <= JANUARY_GRACE_DAYS &&
+      stamps.some((s) => new Date(s).getFullYear() === last.getFullYear() - 1)) targetYear--;
+  }
+  const history = new PromptAgg(), index = new HistoryIndex();
+  for (const r of rows) {
+    const when = new Date(r.timestamp);
+    if (when.getFullYear() !== targetYear) continue;
+    const slash = SLASH_RE.exec(r.display);
+    if (slash) { history.addSlash(slash[1]); index.add("/" + slash[1].toLowerCase(), when); continue; }
+    const pasted = r.display.includes("[Pasted") || (!!r.pastedContents && Object.keys(r.pastedContents).length > 0);
+    history.add(r.display, when, String(r.project), r.project, pasted);
+    index.add(r.display, when);
+  }
+  index.seal();
+  const historyPrompts = history.total;
+  const merge = historyPrompts > 0;
+  let transcriptOnly = 0;
+
+  for (const { path, project } of transcripts) {
+    {
       const sub = path.includes("/subagents/");
       let sessionMs = 0, sessionPrompts = 0, chain = 0;
+      // A record without a timestamp inherits the verdict of the last one that had it.
+      let inYear = true, counted = false;
       for await (const line of readLines(path)) {
         if (!WANTED.some((w) => line.includes(w))) continue;
         // Transcript records are untyped JSON; fields are checked where they are read.
         let o: any;
         try { o = JSON.parse(line); } catch { continue; }
         if (o.uuid) { if (seen.has(o.uuid)) continue; seen.add(o.uuid); }
+        if (targetYear !== undefined && o.timestamp) {
+          const when = new Date(o.timestamp);
+          if (!Number.isNaN(when.getTime())) inYear = when.getFullYear() === targetYear;
+        }
+        if (!inYear) continue;
+        counted = true;
 
         if (o.type === "assistant") {
           const msg = o.message ?? {};
@@ -300,19 +353,34 @@ export async function collect(root: string, historyPath: string, showProjects: b
             : Array.isArray(content) ? content.filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("\n") : "";
           if (Array.isArray(content)) chainStats.errors += content.filter((c: { type: string; is_error?: boolean }) => c.type === "tool_result" && c.is_error).length;
           if (text.startsWith("[Request interrupted")) { w.interrupts++; continue; }
-          if (o.origin?.kind !== "human" || o.isMeta || sub) continue;
-          if (text.startsWith("<command-")) { win.addSlash(/<command-name>\/?([^<]*)</.exec(text)?.[1] ?? ""); continue; }
-          if (text.startsWith("<") || !o.timestamp) continue; // local command output and other wrappers
+          // Newer records say who wrote them. Older ones do not, so a plain string that is not a
+          // sidechain, a compaction summary or a bracketed notice is taken as typed by the user.
+          const human = o.origin ? o.origin.kind === "human"
+            : typeof content === "string" && !o.isSidechain && !o.isCompactSummary && !text.startsWith("[");
+          if (!human || o.isMeta || sub) continue;
+          const when = new Date(o.timestamp ?? NaN);
+          if (text.startsWith("<command-")) {
+            const name = /<command-name>\/?([^<]*)</.exec(text)?.[1] ?? "";
+            win.addSlash(name);
+            if (merge && !Number.isNaN(when.getTime()) && !index.take("/" + name.toLowerCase(), when)) history.addSlash(name);
+            continue;
+          }
+          if (text.startsWith("<") || Number.isNaN(when.getTime())) continue; // local command output and other wrappers
           sessionPrompts++;
           if (chain > chainStats.max) chainStats.max = chain;
           chain = 0;
-          win.add(text, new Date(o.timestamp), proj.name, o.cwd);
+          win.add(text, when, project, o.cwd);
+          if (merge && !index.take(text, when)) {
+            transcriptOnly++;
+            history.add(text, when, typeof o.cwd === "string" ? o.cwd : project, o.cwd, Array.isArray(content) && content.some((c: { type: string }) => c.type === "image"));
+          }
           if (o.promptSource === "suggestion_accepted") w.suggested++; else if (o.promptSource === "queued") w.queued++;
           if (o.permissionMode) { handsOffN++; if (o.permissionMode === "bypassPermissions" || o.permissionMode === "auto") w.handsOff++; }
           if (Array.isArray(content)) w.images += content.filter((c: { type: string }) => c.type === "image").length;
         }
       }
       if (chain > chainStats.max) chainStats.max = chain;
+      if (!counted) continue; // nothing in this file falls in the year
       if (sub) subagentRuns++;
       else {
         sessions++;
@@ -333,9 +401,8 @@ export async function collect(root: string, historyPath: string, showProjects: b
   }
 
   w.handsOff = handsOffN ? w.handsOff / handsOffN : 0;
-  const history = await readHistory(historyPath, year);
-  if (year !== undefined && history.total === 0) throw new Error(`no prompts found in history.jsonl for ${year}`);
-  const fullYear = history.total > 0;
+  if (year !== undefined && history.total + win.total === 0) throw new Error(`no prompts found for ${year}`);
+  const fullYear = merge;
   const agg = fullYear ? history : win;
   const days = agg.timeline(), winDays = win.timeline();
 
@@ -360,5 +427,8 @@ export async function collect(root: string, historyPath: string, showProjects: b
     lines: { ...lines, files: files.size },
     hours: agg.hours, weekdays: agg.weekdays, days, time, habits,
   };
-  return { stats, projectNames: active.map((x) => x.name).filter(Boolean) };
+  return {
+    stats, projectNames: active.map((x) => x.name).filter(Boolean),
+    sources: { year: targetYear, history: historyPrompts, transcriptOnly: merge ? transcriptOnly : win.total, transcriptFiles: transcripts.length },
+  };
 }
