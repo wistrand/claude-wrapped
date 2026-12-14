@@ -24,6 +24,7 @@ HTML story page (a year-end recap in the style of Spotify Wrapped).
 | `agent_docs/`         | deep dives (linked below)                                                                       |
 | `wrapped.local.json`  | optional personal allowlist additions, gitignored; `wrapped.local.example.json` shows the shape |
 | `docs/screenshot.png` | README image: the sample cards section of `docs/index.html`, retaken by hand when it changes    |
+| `docs/favicon.svg`    | site icon; the story page inlines the same drawing as a data URI in `src/template.html`         |
 | `docs/index.html`     | hand-written project page for humans (GitHub Pages); sample numbers only                        |
 | `dist/`               | generated page, gitignored                                                                      |
 
