@@ -14,19 +14,20 @@ HTML story page (a year-end recap in the style of Spotify Wrapped).
 
 ## Layout
 
-| Path                  | Role                                                                                            |
-|-----------------------|-------------------------------------------------------------------------------------------------|
-| `wrapped.ts`          | entry point: runs the pipeline and writes `dist/`                                               |
-| `src/collect.ts`      | streams transcripts and history, reduces them to the `Stats` object                             |
-| `src/privacy.ts`      | allowlists that turn raw values into labels, plus the output `audit()`                          |
-| `src/insights.ts`     | derived story beats: comparisons, streaks, the persona                                          |
-| `src/template.html`   | the page: CSS, slide definitions and navigation, one file                                       |
-| `agent_docs/`         | deep dives (linked below)                                                                       |
-| `wrapped.local.json`  | optional personal allowlist additions, gitignored; `wrapped.local.example.json` shows the shape |
-| `docs/screenshot.png` | README image: the sample cards section of `docs/index.html`, retaken by hand when it changes    |
-| `docs/favicon.svg`    | site icon; the story page inlines the same drawing as a data URI in `src/template.html`         |
-| `docs/index.html`     | hand-written project page for humans (GitHub Pages); sample numbers only                        |
-| `dist/`               | generated page, gitignored                                                                      |
+| Path                  | Role                                                                                                            |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------|
+| `wrapped.ts`          | entry point: runs the pipeline and writes `dist/`                                                               |
+| `src/collect.ts`      | streams transcripts and history, reduces them to the `Stats` object                                             |
+| `src/privacy.ts`      | allowlists that turn raw values into labels, plus the output `audit()`                                          |
+| `src/insights.ts`     | derived story beats: comparisons, streaks, the persona                                                          |
+| `src/template.html`   | the page: CSS, slide definitions and navigation, one file                                                       |
+| `agent_docs/`         | deep dives (linked below)                                                                                       |
+| `wrapped.local.json`  | optional personal allowlist additions, gitignored; `wrapped.local.example.json` shows the shape                 |
+| `docs/screenshot.png` | README image: the sample cards section of `docs/index.html`, retaken by hand when it changes                    |
+| `docs/og.png`         | 1200x630 link preview image named by the social meta tags in `docs/index.html`; sample numbers, retaken by hand |
+| `docs/favicon.svg`    | site icon; the story page inlines the same drawing as a data URI in `src/template.html`                         |
+| `docs/index.html`     | hand-written project page for humans (GitHub Pages); sample numbers only                                        |
+| `dist/`               | generated page, gitignored                                                                                      |
 
 ## Commands
 
