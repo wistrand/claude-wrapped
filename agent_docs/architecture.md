@@ -24,10 +24,10 @@ runs four steps in order and holds no logic of its own:
 Claude Code prunes transcripts but keeps the prompt history, so the two inputs cover
 different spans (see [gotchas.md](gotchas.md)).
 
-| Source                          | Covers                               | Feeds                                                                                                   |
-|---------------------------------|--------------------------------------|---------------------------------------------------------------------------------------------------------|
-| `~/.claude/history.jsonl`       | calendar year, terminal prompts only | `prompts`, `hours`, `weekdays`, `days`, `projects`, `range`                                             |
-| `~/.claude/projects/**/*.jsonl` | retention window only                | tokens, tools, commands, languages, lines, models, time, habits, `window`; prompts missing from history |
+| Source                          | Covers                               | Feeds                                                                                                               |
+|---------------------------------|--------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `~/.claude/history.jsonl`       | calendar year, terminal prompts only | `prompts`, `hours`, `weekdays`, `days`, `projects`, `range`                                                         |
+| `~/.claude/projects/**/*.jsonl` | retention window only                | tokens, tools, commands, languages, lines, models, `surfaces`, time, habits, `window`; prompts missing from history |
 
 `PromptAgg` in `src/collect.ts` holds the prompt-level counters. One is filled from
 history, one from transcripts (the window). A transcript prompt that history does not

@@ -29,6 +29,8 @@ this was written; the file formats are undocumented and may change between Claud
 - **The merge can count a prompt twice.** History and transcript are matched by text or by time (`MATCH_MS`), not by an id. A prompt that was queued for a while and also contained a paste matches on neither. On the author's data about 2% of window prompts were unmatched; how many of those are double counts is not known.
 - **Never filter one source by year and not the other.** Transcripts once ignored `--year`, so a 2025 recap showed this month's tool counts.
 
+- **The client is in `entrypoint`, and most values are unverified.** `cli`, `sdk-cli` (`claude -p`), `sdk-ts` and `t3-code` have been seen. The editor, desktop and web patterns in `surfaceLabel()` are guesses; a wrong guess lands in "Other apps", never as a raw name on the page. The surface card was only tested with rewritten fixtures. `history.jsonl` has no client field, so the split is window-only.
+
 ## Runtime traps
 
 - **Node strips types; it does not compile.** Syntax that needs code generation (enums, namespaces, parameter properties, decorators) is a load-time error. Keep to type annotations, interfaces and `import type`.

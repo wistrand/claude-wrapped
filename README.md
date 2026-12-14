@@ -43,6 +43,7 @@ Arrow keys and space also work, and `P` toggles pause.
 - Time shapes: your week, your year month by month, your longest sitting without a break.
 - Replies: what Claude's answers are made of, words written per word you typed, its stock phrases.
 - Output tokens, tool chains set off by a single prompt, top tools, top shell commands, languages edited, lines added and removed.
+- Where your prompts came from (terminal, editor, desktop app, scripts), shown only if you used more than one.
 - Agent working time, models used, and habits such as web lookups and interrupted answers.
 - A personality type derived from when you prompt and which tools your sessions lean on.
 

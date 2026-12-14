@@ -77,6 +77,11 @@ This is the one place a user-chosen string can reach the page, so:
 The tell and polite regexes are built on first use; `extendAllowlists()` resets them. Call
 it before any label function, or the additions are ignored for those two.
 
+## Client names
+
+`surfaceLabel()` maps a record's `entrypoint` to one of `SURFACES`. Never pass the raw value
+through: it can be the name of a third-party app.
+
 ## Project names
 
 Hidden by default: `collect()` emits `projectLabel(rank)`. With `--show-projects` it emits

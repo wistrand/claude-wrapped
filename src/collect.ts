@@ -2,7 +2,7 @@
 // No prompt text, paths, URLs or ids leave this module: labels go through privacy.ts.
 import {
   commandLabels, languageLabel, modelLabel, openerLabel, politeCount, projectLabel, questionWordLabel, repeatLabel,
-  replyPhraseCounts, slashLabel, tellLabels, toolLabel,
+  replyPhraseCounts, slashLabel, surfaceLabel, tellLabels, toolLabel,
 } from "./privacy.ts";
 import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
@@ -49,6 +49,8 @@ export interface Stats {
   commands: Ranked[];
   languages: Ranked[];
   models: Ranked[];
+  // Window-scoped: typed prompts per client (terminal, editor, ...), see surfaceLabel().
+  surfaces: Ranked[];
   lines: { added: number; removed: number; files: number };
   hours: number[];
   weekdays: number[]; // Monday first
@@ -232,6 +234,7 @@ export async function collect(root: string, historyPath: string, showProjects: b
   const usage = new Map<string, { model: string; u: Record<string, number> }>();
   const tools = new Map<string, number>(), commands = new Map<string, number>();
   const languages = new Map<string, number>();
+  const surfaces = new Map<string, number>();
   const win = new PromptAgg();
   const files = new Set<string>();
   const w = { suggested: 0, queued: 0, images: 0, interrupts: 0, handsOff: 0 };
@@ -370,6 +373,8 @@ export async function collect(root: string, historyPath: string, showProjects: b
           if (chain > chainStats.max) chainStats.max = chain;
           chain = 0;
           win.add(text, when, project, o.cwd);
+          const surface = surfaceLabel(o.entrypoint);
+          if (surface) bump(surfaces, surface);
           if (merge && !index.take(text, when)) {
             transcriptOnly++;
             history.add(text, when, typeof o.cwd === "string" ? o.cwd : project, o.cwd, Array.isArray(content) && content.some((c: { type: string }) => c.type === "image"));
@@ -423,7 +428,7 @@ export async function collect(root: string, historyPath: string, showProjects: b
     openers: ranked(agg.openers, 8), repeats: ranked(agg.repeats, 8), slashCommands: ranked(agg.slashCommands, 6),
     tokens, messages: usage.size, toolCalls,
     tools: ranked(tools, 8), commands: ranked(commands, 8),
-    languages: ranked(languages, 8), models: ranked(models, 6),
+    languages: ranked(languages, 8), models: ranked(models, 6), surfaces: ranked(surfaces, 7),
     lines: { ...lines, files: files.size },
     hours: agg.hours, weekdays: agg.weekdays, days, time, habits,
   };

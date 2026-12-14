@@ -66,6 +66,23 @@ const MODEL_RE = /^claude-(fable|opus|sonnet|haiku|mythos)-(\d+)(?:-(\d{1,2}))?(
 const MODEL_RE_OLD = /^claude-(\d+)(?:-(\d{1,2}))?-(opus|sonnet|haiku)(?:-|$)/;
 export const OTHER_MODEL = "Other model";
 
+// The client a prompt was sent from, read from a transcript record's entrypoint field.
+// Only "cli", "sdk-cli", "sdk-ts" and "t3-code" have been seen in real data; the editor,
+// desktop and web patterns are guesses at how those clients name themselves. App names are
+// never shown: anything unrecognized is "Other apps".
+export const SURFACES = ["Terminal", "Editor", "Desktop app", "Scripts", "SDK apps", "Web and mobile", "Other apps"];
+export function surfaceLabel(entrypoint: unknown): string | null {
+  if (typeof entrypoint !== "string" || !entrypoint) return null;
+  const e = entrypoint.toLowerCase();
+  if (e === "cli") return "Terminal";
+  if (e === "sdk-cli") return "Scripts";
+  if (e.startsWith("sdk-")) return "SDK apps";
+  if (/vscode|jetbrains|intellij|\bide\b|zed|cursor|editor/.test(e)) return "Editor";
+  if (/desktop/.test(e)) return "Desktop app";
+  if (/web|mobile|remote|ios|android/.test(e)) return "Web and mobile";
+  return "Other apps";
+}
+
 export function modelLabel(id: string): string {
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   const m = MODEL_RE.exec(id);
@@ -176,7 +193,7 @@ export function replyPhraseCounts(text: string): [string, number][] {
 export const projectLabel = (rank: number) => `Project ${rank}`;
 
 const ALLOWED = new Set<string>([
-  ...TOOLS, ...COMMANDS, ...Object.values(LANGS), MCP_LABEL, OTHER_TOOLS, OTHER_LANG, OTHER_MODEL,
+  ...TOOLS, ...COMMANDS, ...Object.values(LANGS), MCP_LABEL, OTHER_TOOLS, OTHER_LANG, OTHER_MODEL, ...SURFACES,
   ...TELLS, ...QWORDS, ...REPLY_PHRASES.map((p) => p[0]),
   ...Object.values(OPENERS), ...REPEATS, ...[...SLASH].map((s) => "/" + s), CUSTOM_SLASH,
 ]);

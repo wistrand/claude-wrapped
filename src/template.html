@@ -437,6 +437,12 @@ const slides = [
     toplist(S.languages, "edits") +
     line(7, `${num(S.lines.files)} files touched. ${esc(best(S.languages).label)} did the heavy lifting.`) },
 
+  { theme: "violet", decor: "stripes", when: () => S.surfaces.length > 1, guess: () => S.surfaces, win: true, html: () =>
+    windowChip(0) + hook("Claude Code is not only a terminal thing") +
+    r(1, "Where your prompts came from.", "lead") +
+    toplist(S.surfaces, "prompts") +
+    line(7, `${esc(best(S.surfaces).label)} took ${share(best(S.surfaces).count, S.surfaces.reduce((a, x) => a + x.count, 0))}. You also showed up in ${S.surfaces.length - 1} other place${S.surfaces.length > 2 ? "s" : ""}.`) },
+
   { theme: "ink", decor: "blobs", win: true, html: () =>
     windowChip(0) + hook("Now for the diff") +
     r(1, "Together you added", "lead") +
