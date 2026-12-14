@@ -1,0 +1,27 @@
+{
+  "commands": [
+    "terraform",
+    "just"
+  ],
+  "languages": {
+    "vue": "Vue",
+    "zig": "Zig"
+  },
+  "openers": {
+    "impl": "implement",
+    "ship": "ship"
+  },
+  "repeats": [
+    "ship it",
+    "run the linter"
+  ],
+  "tells": [
+    "asap",
+    "blazing"
+  ],
+  "polite": [
+    "gracias",
+    "merci",
+    "danke"
+  ]
+}

@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Claude Wrapped</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#08060f;overflow:hidden}
+body{display:grid;place-items:center;font-family:"Helvetica Neue",Helvetica,"Segoe UI",Inter,Arial,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:relative;width:min(100vw,calc(100dvh*9/16));height:100dvh;container-type:size;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
+@media (min-aspect-ratio:9/16){#stage{height:min(100dvh,1000px);width:calc(min(100dvh,1000px)*9/16);border-radius:22px}}
+
+.slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;gap:1.1em;padding:16cqh 8cqw 9cqh;font-size:4.1cqw;background:var(--bg);color:var(--fg);overflow:hidden}
+.slide.active{display:flex}
+.slide>*{position:relative;z-index:1}
+
+.t-ink{--bg:#15102a;--fg:#f6f1ff;--ac:#d9f84f;--soft:#f6f1ff22;--on:#15102a}
+.t-ember{--bg:#ff4f2e;--fg:#1c0b2b;--ac:#fff3d6;--soft:#1c0b2b22;--on:#1c0b2b}
+.t-lime{--bg:#d9f84f;--fg:#1a1330;--ac:#6a2bff;--soft:#1a133022;--on:#ffffff}
+.t-violet{--bg:#6a2bff;--fg:#f6f1ff;--ac:#d9f84f;--soft:#f6f1ff26;--on:#1a1330}
+.t-pine{--bg:#0d3b34;--fg:#fbd0e6;--ac:#ff8a4c;--soft:#fbd0e622;--on:#0d1f1c}
+.t-rose{--bg:#fbc4e0;--fg:#35109a;--ac:#ff4f2e;--soft:#35109a1f;--on:#1c0b2b}
+
+.kicker{font-size:.82em;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.lead{font-size:1.75em;font-weight:800;line-height:1.08;letter-spacing:-.02em}
+.hero{font-size:6em;font-weight:900;line-height:.88;letter-spacing:-.055em;font-stretch:condensed;font-variant-numeric:tabular-nums}
+.hero.m{font-size:4.3em}.hero.s{font-size:3.1em;line-height:.95}
+.hero i,.lead i{font-style:normal;color:var(--ac)}
+.body{font-size:1.08em;font-weight:600;line-height:1.35;max-width:26em}
+.body b{font-weight:900}
+.line{font-size:1.22em;font-weight:900;line-height:1.22;letter-spacing:-.01em}
+.ln-bar{border-left:.28em solid var(--ac);padding-left:.65em}
+.ln-stamp{align-self:flex-start;border:.2em solid var(--ac);border-radius:.35em;padding:.6em .8em;rotate:-2.5deg;text-transform:uppercase;font-size:1.02em;letter-spacing:.03em}
+.ln-bubble{align-self:flex-start;max-width:94%;background:var(--fg);color:var(--bg);padding:.75em 1em .85em;border-radius:1.3em 1.3em 1.3em .25em}
+.ln-bubble small{display:block;font-size:.55em;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-bottom:.3em}
+.ln-banner{margin:0 -8cqw;padding:.8em 8cqw;background:var(--ac);color:var(--on)}
+.hk-sticker{align-self:flex-start;background:var(--ac);color:var(--on);font-weight:900;font-size:1.02em;line-height:1.15;padding:.55em .9em;border-radius:.5em;rotate:-3deg;max-width:90%}
+.hk-question{font-size:1.55em;font-weight:900;line-height:1.05;letter-spacing:-.025em;text-decoration:underline;text-decoration-color:var(--ac);text-decoration-thickness:.12em;text-underline-offset:.16em}
+.hk-marquee{margin:0 -8cqw;background:var(--ac);color:var(--on);overflow:hidden;padding:.55em 0;font-weight:900;font-size:.95em;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.hk-marquee div{display:inline-flex;animation:marq 16s linear infinite}
+.hk-marquee span::after{content:"//";margin:0 1em;opacity:.5}
+@keyframes marq{to{transform:translateX(-50%)}}
+.slide>.hk-cold{position:absolute;inset:0;z-index:4;display:flex;align-items:center;padding:0 8cqw;background:var(--ac);color:var(--on);font-size:2.7em;font-weight:900;line-height:1;letter-spacing:-.035em;pointer-events:none;transform:translateY(-101%)}
+.slide.active>.hk-cold{animation:cold 2s cubic-bezier(.7,0,.2,1) both}
+@keyframes cold{0%{transform:translateY(101%)}14%,84%{transform:none}100%{transform:translateY(-101%)}}
+.hk-guess{display:flex;flex-wrap:wrap;gap:.45em;align-items:center}
+.hk-guess small{width:100%;font-size:.8em;font-weight:800;opacity:.8}
+.hk-guess span{border:.14em solid currentColor;border-radius:99em;padding:.35em .8em;font-weight:900}
+.l-bottom{justify-content:flex-end}.l-top{justify-content:flex-start}
+.l-tilt>*:not(.decor):not(.hk-cold){rotate:-2deg}
+.l-lean>*:not(.decor):not(.hk-cold){rotate:1.6deg}
+.slide.active.n-slam .hero.pop{animation-name:slam}
+@keyframes slam{0%{opacity:0;transform:scale(2.6)}60%{opacity:1;transform:scale(.95)}100%{opacity:1;transform:none}}
+.chat{display:flex;flex-direction:column;gap:.55em}
+.chat .b{max-width:80%;padding:.65em 1em;border-radius:1.3em;font-weight:700;line-height:1.25}
+.chat .b.l{align-self:flex-start;background:var(--soft);border-bottom-left-radius:.25em}
+.chat .b.me{align-self:flex-end;background:var(--ac);color:var(--on);border-bottom-right-radius:.25em;font-weight:900;font-size:1.7em;letter-spacing:-.03em}
+.chat .b.me small{font-size:.5em;letter-spacing:0;font-weight:800;margin-left:.5em}
+.receipt{align-self:center;width:88%;background:#fffdf5;color:#1b1b1b;font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;font-size:.86em;font-weight:600;padding:1.3em 1.2em 2.1em;rotate:1.5deg;box-shadow:0 .6em 1.6em #0006;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/1.1em 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/1.1em 100%}
+.receipt h4{text-align:center;font-size:1.15em;letter-spacing:.2em;margin-bottom:.2em}
+.receipt h5{text-align:center;font-weight:600;font-size:.85em;opacity:.7;margin-bottom:.7em}
+.receipt p{display:flex;justify-content:space-between;gap:1em;border-bottom:1px dashed #0005;padding:.42em 0}
+.receipt p b{font-weight:800}
+.receipt .code{height:2.2em;margin-top:1em;background:repeating-linear-gradient(90deg,#1b1b1b 0 2px,#0000 2px 5px,#1b1b1b 5px 6px,#0000 6px 10px,#1b1b1b 10px 13px,#0000 13px 15px)}
+.slide{gap:.95em}
+.slide.tight{font-size:3.5cqw;gap:.75em;padding-top:11cqh;padding-bottom:5cqh}
+.slide.tight .top{gap:.2em}
+.mb{display:flex;align-items:flex-end;gap:4px;height:22cqh}
+.mb>span{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.4em}
+.mb b{display:block;width:100%;min-height:3px;height:calc(var(--f)*86%);background:var(--fg);opacity:.5;border-radius:4px 4px 0 0;transform-origin:bottom}
+.mb .peak b{background:var(--ac);opacity:1}
+.mb em{font-style:normal;font-size:.64em;font-weight:800;opacity:.85}
+.slide.active .mb b{animation:grow .8s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--n)*.05s + .5s)}
+.mix{display:flex;gap:2px;height:3.4em;border-radius:.7em;overflow:hidden}
+.mix span{flex:var(--f);min-width:3px}
+.c0{background:var(--ac)}.c1{background:var(--fg)}.c2{background:color-mix(in srgb,var(--fg) 45%,var(--bg))}
+.legend{display:flex;flex-direction:column;gap:.5em;font-weight:800}
+.legend div{display:grid;grid-template-columns:1em 1fr auto;gap:.65em;align-items:center}
+.legend i{width:1em;height:1em;border-radius:.25em}
+.fine{font-size:.72em;font-weight:600;opacity:.72;line-height:1.35}
+.chip{align-self:flex-start;font-size:.68em;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:.45em .8em;border-radius:99em;border:.14em solid currentColor}
+
+.r{opacity:0}
+.slide.active .r{animation:rise .7s cubic-bezier(.16,.9,.24,1) both;animation-delay:calc(var(--i,0)*.22s + .15s + var(--base,0s))}
+.slide.active .r.pop{animation-name:pop}
+@keyframes rise{from{opacity:0;transform:translateY(1.6em)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6) rotate(-4deg)}70%{opacity:1;transform:scale(1.05) rotate(1deg)}100%{opacity:1;transform:none}}
+
+.decor{position:absolute;inset:0;z-index:0;pointer-events:none}
+.decor span{position:absolute;display:block}
+.d-rings span{border-radius:50%;border:5cqw solid var(--ac);opacity:.9;animation:drift 14s ease-in-out infinite alternate}
+.d-rings span:nth-child(1){width:70cqw;height:70cqw;right:-28cqw;top:-18cqw}
+.d-rings span:nth-child(2){width:46cqw;height:46cqw;left:-20cqw;bottom:-12cqw;border-color:var(--fg);opacity:.25;animation-delay:-5s}
+.d-blobs span{border-radius:50%;background:var(--ac);filter:blur(1cqw);animation:drift 11s ease-in-out infinite alternate}
+.d-blobs span:nth-child(1){width:62cqw;height:62cqw;right:-26cqw;bottom:-14cqw}
+.d-blobs span:nth-child(2){width:26cqw;height:26cqw;left:-9cqw;top:6cqh;background:var(--fg);opacity:.16;animation-delay:-4s}
+.d-stripes span{left:-20%;width:140%;height:9cqw;background:var(--ac);transform:rotate(-12deg);animation:slide 9s ease-in-out infinite alternate}
+.d-stripes span:nth-child(1){top:6cqh}
+.d-stripes span:nth-child(2){bottom:3cqh;height:4cqw;background:var(--fg);opacity:.3;animation-delay:-3s}
+.d-burst span{width:150cqw;height:150cqw;left:-25cqw;top:-48cqw;border-radius:50%;background:repeating-conic-gradient(var(--soft) 0 9deg,transparent 9deg 18deg);animation:spin 80s linear infinite}
+.d-aura span{inset:-25%;background:conic-gradient(from 0deg,var(--a1),var(--a2),var(--a3),var(--a4),var(--a1));filter:blur(16cqw);animation:spin 26s linear infinite}
+@keyframes drift{to{transform:translate(4cqw,-3cqw) scale(1.08)}}
+@keyframes slide{to{transform:rotate(-12deg) translateX(8cqw)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.top{list-style:none;display:flex;flex-direction:column;gap:.55em}
+.top li{position:relative;display:grid;grid-template-columns:1.5em 1fr auto;align-items:baseline;gap:.5em;padding:.5em 0 .62em;font-weight:800;font-size:1.15em}
+.top li:first-child{font-size:1.75em;font-weight:900;letter-spacing:-.02em}
+.top.plain li{grid-template-columns:1fr auto;font-size:1.05em!important;font-weight:800!important;letter-spacing:0!important}
+.top.plain li .bar::after{background:var(--ac)}
+.top .rank{opacity:.6;font-variant-numeric:tabular-nums}
+.top .val{font-variant-numeric:tabular-nums;font-size:.8em;opacity:.85}
+.top .bar{position:absolute;left:0;bottom:0;height:.2em;width:100%;background:var(--soft);border-radius:99em;overflow:hidden}
+.top .bar::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--fg);border-radius:99em}
+.top li:first-child .bar::after{background:var(--ac)}
+
+.hours{display:flex;align-items:flex-end;gap:2px;height:22cqh}
+.hours div{flex:1;min-height:3px;height:var(--h);background:var(--fg);opacity:.5;border-radius:4px 4px 0 0;transform-origin:bottom}
+.hours div.peak{background:var(--ac);opacity:1}
+.slide.active .hours div{animation:grow .8s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--n)*.025s + .5s)}
+@keyframes grow{from{transform:scaleY(0)}}
+.axis{display:flex;justify-content:space-between;font-size:.68em;font-weight:700;opacity:.75;margin-top:-.9em}
+
+.cal{display:grid;grid-template-columns:2.2em repeat(31,1fr);gap:2px;align-items:center}
+.cal em{font-style:normal;font-size:.62em;font-weight:800;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+.cal span{aspect-ratio:1;border-radius:2px;background:var(--fg);opacity:var(--o)}
+.cal span.best{background:var(--ac);opacity:1;outline:2px solid var(--fg)}
+.cal span.none{opacity:0}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:.7em}
+.tile{background:var(--soft);border-radius:1em;padding:.9em .9em 1em;display:flex;flex-direction:column;gap:.3em}
+.tile b{font-size:2em;font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.tile small{font-size:.78em;font-weight:700;line-height:1.25}
+
+.traits{display:flex;flex-wrap:wrap;gap:.5em}
+.traits span{font-size:.82em;font-weight:800;padding:.5em .85em;border-radius:99em;background:var(--fg);color:var(--bg)}
+.t-aura{--bg:#120b24;--fg:#fff;--ac:#fff;--soft:#ffffff2b;--on:#120b24}
+.card{background:#120b24cc;border-radius:1.4em;padding:1.5em 1.3em;display:flex;flex-direction:column;gap:1em;backdrop-filter:blur(6px)}
+
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:1.1em .9em}
+.sum div{display:flex;flex-direction:column;gap:.15em;border-top:.16em solid var(--ac);padding-top:.5em}
+.sum small{font-size:.66em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.sum b{font-size:1.5em;font-weight:900;letter-spacing:-.03em;line-height:1.05}
+.sum .wide{grid-column:1/-1}
+
+#progress{position:absolute;z-index:5;top:2.2cqh;left:4cqw;right:4cqw;display:flex;gap:3px}
+#progress i{flex:1;height:3px;border-radius:9px;background:color-mix(in srgb,var(--chrome,#fff) 30%,transparent);overflow:hidden}
+#progress i::after{content:"";display:block;height:100%;width:0;background:var(--chrome,#fff)}
+#progress i.done::after{width:100%}
+#progress i.on::after{animation:fill var(--dur,8s) linear forwards}
+#stage.paused #progress i.on::after,#stage.paused .slide *{animation-play-state:paused!important}
+@keyframes fill{to{width:100%}}
+#brand{position:absolute;z-index:5;top:4.6cqh;left:5cqw;font-size:3.1cqw;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--chrome,#fff)}
+#pause{position:absolute;z-index:6;top:3.6cqh;right:4cqw;width:9cqw;height:9cqw;border:0;background:none;color:var(--chrome,#fff);font-size:3.6cqw;font-weight:900;cursor:pointer}
+#tip{position:absolute;z-index:9;display:none;pointer-events:none;background:#0b0816;color:#fff;font-size:3cqw;font-weight:700;padding:.45em .7em;border-radius:.5em;white-space:nowrap;transform:translate(-50%,-140%)}
+.btn{align-self:flex-start;font:inherit;font-size:.9em;font-weight:900;padding:.7em 1.3em;border-radius:99em;border:0;background:var(--fg);color:var(--bg);cursor:pointer}
+
+.still .r,.still .hours div,.still .mb b{animation-duration:.01s!important;animation-delay:0s!important}
+.still .decor span{animation:none!important}
+@media (prefers-reduced-motion:reduce){.r,.hours div,.mb b{animation-duration:.01s!important;animation-delay:0s!important}.decor span{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="stage" aria-live="polite">
+  <div id="progress"></div>
+  <div id="brand">Claude Wrapped</div>
+  <button id="pause" aria-label="Pause or resume">II</button>
+  <div id="slides"></div>
+  <div id="tip"></div>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const { stats: S, insights: I, namedProjects } = JSON.parse(document.getElementById("data").textContent);
+const still = new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = document.getElementById("stage");
+if (still) stage.classList.add("still");
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const FMT = {
+  int: (n) => Math.round(n).toLocaleString("en-US"),
+  compact: (n) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n),
+  dec: (n) => n.toLocaleString("en-US", { maximumFractionDigits: 1 }),
+};
+const num = (v, f = "int") => `<span class="num" data-v="${v}" data-f="${f}">${FMT[f](v)}</span>`;
+const day = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const hh = (h) => String(h).padStart(2, "0") + ":00";
+const pct = (x) => Math.round(x * 100) + "%";
+const decor = (kind) => `<div class="decor d-${kind}"><span></span><span></span></div>`;
+const r = (i, html, cls = "body") => `<div class="r ${cls}" style="--i:${i}">${html}</div>`;
+const windowChip = (i) => `<div class="r chip" style="--i:${i}">Last ${S.window.days} days</div>`;
+
+const lengthLabels = ["1 to 3 words", "4 to 10", "11 to 30", "31 to 100", "Over 100"];
+function toplist(items, unit, opt = {}) {
+  const top = items.slice(0, 5), max = Math.max(...top.map((x) => x.count));
+  const q = opt.quote ? "&ldquo;" : "", uq = opt.quote ? "&rdquo;" : "", from = opt.from ?? 1;
+  if (opt.plain) return `<ol class="top plain">${top.map((it, i) => `<li class="r" style="--i:${i + 1}" data-tip="${esc(it.label)}: ${FMT.int(it.count)} ${unit}">
+    <span class="lab">${esc(it.label)}</span><span class="val">${pct(it.count / opt.total)}</span>
+    <span class="bar" style="--w:${(it.count / max * 100).toFixed(1)}%"></span></li>`).join("")}</ol>`;
+  return `<ol class="top">${top.map((it, i) => `<li class="r" style="--i:${top.length - i}" data-tip="${esc(it.label)}: ${FMT.int(it.count)} ${unit}">
+    <span class="rank">${i + from}</span><span class="lab">${q}${esc(it.label)}${uq}</span><span class="val">${FMT.compact(it.count)}</span>
+    <span class="bar" style="--w:${(it.count / max * 100).toFixed(1)}%"></span></li>`).join("")}</ol>`;
+}
+
+function hoursChart() {
+  const max = Math.max(...S.hours);
+  return `<div class="r" style="--i:2"><div class="hours">${S.hours.map((n, h) =>
+    `<div class="${h === I.peakHour ? "peak" : ""}" style="--h:${(n / max * 100).toFixed(1)}%;--n:${h}" data-tip="${hh(h)}: ${FMT.int(n)} prompts"></div>`).join("")}</div></div>
+    <div class="r axis" style="--i:2"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>`;
+}
+
+function calendar() {
+  const max = Math.max(...S.days.map((d) => d.prompts));
+  const byMonth = new Map();
+  for (const d of S.days) { const m = d.date.slice(0, 7); if (!byMonth.has(m)) byMonth.set(m, new Map()); byMonth.get(m).set(+d.date.slice(8), d); }
+  let html = "";
+  for (const [m, days] of byMonth) {
+    html += `<em>${new Date(m + "-15T12:00:00").toLocaleDateString("en-US", { month: "short" })}</em>`;
+    for (let n = 1; n <= 31; n++) {
+      const d = days.get(n);
+      if (!d) { html += `<span class="none"></span>`; continue; }
+      const o = d.prompts ? (0.25 + 0.75 * Math.sqrt(d.prompts / max)).toFixed(2) : 0.08;
+      html += `<span class="${d.date === I.busiestDay.date ? "best" : ""}" style="--o:${o}" data-tip="${day(d.date)}: ${FMT.int(d.prompts)} prompts"></span>`;
+    }
+  }
+  return `<div class="r cal" style="--i:1">${html}</div>`;
+}
+
+const hrs = (ms) => ms / 3.6e6;
+const AURA = ["#ffd23f", "#ff5c8a", "#6a2bff", "#19c3b1"];
+const span = S.fullYear ? `${day(S.range.first)} to ${day(S.range.last)}` : `${day(S.window.first)} to ${day(S.window.last)}`;
+// False when no transcripts survived pruning: every transcript-based slide is skipped.
+const hasWindow = S.window.days > 0 && S.messages > 0;
+const topModel = S.models[0] ?? { label: "", count: 0 }, modelTotal = S.models.reduce((a, m) => a + m.count, 0);
+const projTotal = S.prompts.total;
+
+// Presentation variants. build() picks them per slide from a seeded random stream.
+let ctx = { hook: "kicker", line: "bar", guess: null };
+function hook(t) {
+  const plain = `<div class="r kicker" style="--i:0;--base:0s">${t}</div>`;
+  switch (ctx.hook) {
+    case "sticker": return `<div class="r pop hk-sticker" style="--i:0">${t}</div>`;
+    case "question": return `<div class="r hk-question" style="--i:0">${t}</div>`;
+    case "marquee": return `<div class="r hk-marquee" style="--i:0"><div><span>${t}</span>${`<span aria-hidden="true">${t}</span>`.repeat(7)}</div></div>`;
+    case "cold": return `<div class="hk-cold"><span>${t}</span></div>` + plain;
+    case "guess": return plain + `<div class="r hk-guess" style="--i:0;--base:0s"><small>Take a guess:</small>${shuffle(ctx.guess.slice(0, 3)).map((o) => `<span>${esc(o.label)}</span>`).join("")}</div>`;
+    default: return plain;
+  }
+}
+function line(i, t) {
+  if (ctx.line === "bubble") return `<div class="r pop line ln-bubble" style="--i:${i}"><small>Claude says</small>${t}</div>`;
+  return `<div class="r ${ctx.line === "stamp" ? "pop " : ""}line ln-${ctx.line}" style="--i:${i}">${t}</div>`;
+}
+const hm = (ms) => { const m = Math.round(ms / 6e4); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+const secs = (ms) => ms >= 9e4 ? `${FMT.dec(ms / 6e4)} minutes` : `${Math.round(ms / 1e3)} seconds`;
+const share = (x, of) => pct(x / Math.max(1, of));
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function miniBars(items, unit) {
+  const max = Math.max(...items.map((x) => x.count));
+  return `<div class="r mb" style="--i:2">${items.map((it, n) =>
+    `<span class="${it.count === max ? "peak" : ""}" data-tip="${esc(it.label)}: ${FMT.int(it.count)} ${unit}"><b style="--f:${(it.count / max).toFixed(3)};--n:${n}"></b><em>${esc(it.short ?? it.label)}</em></span>`).join("")}</div>`;
+}
+function mix(parts) {
+  const total = parts.reduce((s, p) => s + p.count, 0);
+  return `<div class="r mix" style="--i:2">${parts.map((p, i) => `<span class="c${i}" style="--f:${p.count}" data-tip="${esc(p.label)}: ${FMT.int(p.count)}"></span>`).join("")}</div>
+    <div class="r legend" style="--i:3">${parts.map((p, i) => `<div><i class="c${i}"></i><span>${esc(p.label)}</span><span>${share(p.count, total)}</span></div>`).join("")}</div>`;
+}
+
+const R = S.replies, best = (list) => list[0] ?? { label: "", count: 0 };
+const weekItems = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => ({ label, count: S.weekdays[i] }));
+const monthItems = I.months.map((count, i) => ({ label: MONTHS_LONG[i], short: MONTHS[i][0], count }));
+const wordsPerWord = R.textWords / Math.max(1, S.window.words);
+const lineRatio = S.lines.added / Math.max(1, S.lines.removed);
+const firstMonth = I.months.findIndex((m) => m > 0), lastMonth = I.months.findLastIndex((m) => m > 0);
+
+const slides = [
+  { theme: "ink", decor: "rings", dur: 7, fixed: true, calm: true, html: () =>
+    hook("Your year with Claude Code") +
+    `<div class="r pop hero m" style="--i:1">${esc(I.year)}<br><i>Wrapped</i></div>` +
+    r(3, `${span}. ${num(I.activeDays)} active days. A lot of prompts.`) +
+    line(4, "Let's see what you got up to.") +
+    r(6, "Tap to continue. Hold to pause.", "fine") },
+
+  // Prompts
+  { theme: "ember", decor: "blobs", html: () =>
+    hook("First, the big number") +
+    r(1, "You asked Claude for something", "lead") +
+    `<div class="r pop hero" style="--i:2">${num(S.prompts.total)}</div>` +
+    r(3, "times.", "lead") +
+    r(4, `That is ${num(I.promptsPerActiveDay)} prompts on a typical active day, and ${num(S.prompts.words, "compact")} words typed.`) +
+    line(5, "Claude never once said it was busy.") },
+
+  { theme: "lime", decor: "stripes", when: () => S.openers.length > 2, guess: () => S.openers, html: () =>
+    hook("Every prompt starts somewhere") +
+    r(1, `Yours usually started with <i>${esc(best(S.openers).label)}</i>.`, "lead") +
+    toplist(S.openers, "prompts") +
+    line(7, `${num(best(S.openers).count)} times, something happened because you said &ldquo;${esc(best(S.openers).label)}&rdquo;.`) },
+
+  { theme: "ink", decor: "burst", when: () => S.repeats.length > 2, html: () =>
+    hook("Some things you never get tired of saying") +
+    r(1, "Your prompts on repeat, typed word for word.", "lead") +
+    toplist(S.repeats, "times", { quote: true }) +
+    line(7, `&ldquo;${esc(best(S.repeats).label)}&rdquo; alone: ${num(best(S.repeats).count)} times. A hotkey would have paid for itself.`) +
+    r(8, "Only generic phrases are listed. Repeats that name a project or a host are left out.", "fine") },
+
+  { theme: "violet", decor: "blobs", when: () => S.prompts.yes + S.prompts.no > 0, html: () =>
+    hook("Claude asked. You answered.") +
+    `<div class="chat">
+      <div class="r b l" style="--i:1">Want me to go ahead with that?</div>
+      <div class="r pop b me" style="--i:2">yes<small>&times; ${num(S.prompts.yes)}</small></div>
+      <div class="r b l" style="--i:3">Should I rewrite the whole thing while I am here?</div>
+      <div class="r pop b me" style="--i:4">no<small>&times; ${num(S.prompts.no)}</small></div>
+    </div>` +
+    line(5, S.prompts.yes > S.prompts.no
+      ? `${num(S.prompts.yes / Math.max(1, S.prompts.no), "dec")} yeses for every no. Claude is either very good or very persuasive.`
+      : "More no than yes. Claude earned every approval.") +
+    r(6, `Counted from how your prompts opened; yes includes ok and sure. You also reported <b>works</b> ${num(S.prompts.works)} times and <b>still</b> broken ${num(S.prompts.stillBroken)} times.`, "fine") },
+
+  { theme: "pine", decor: "rings", when: () => S.tells.length > 2, guess: () => S.tells, html: () =>
+    hook("You have a tell") +
+    r(1, `The word you reach for when it matters: <i>${esc(best(S.tells).label)}</i>.`, "lead") +
+    toplist(S.tells, "prompts", { quote: true }) +
+    line(7, `${num(best(S.tells).count)} prompts with &ldquo;${esc(best(S.tells).label)}&rdquo; in them. Claude noticed.`) },
+
+  { theme: "rose", decor: "blobs", tight: true, calm: true, html: () =>
+    hook("A full brief, or five words and a shrug?") +
+    r(1, `Your average prompt was <i>${num(I.avgWords, "dec")} words</i>.`, "lead") +
+    toplist(S.prompts.lengths.map((count, i) => ({ label: lengthLabels[i], count })), "prompts", { plain: true, total: S.prompts.total }) +
+    `<div class="tiles">` + [
+      [share(S.prompts.questions, S.prompts.total), "contained a question" + (S.questionWords.length ? `, most often opening with &ldquo;${esc(best(S.questionWords).label)}&rdquo;` : "")],
+      [num(S.prompts.oneWord), "were a single word"],
+      [share(S.prompts.pasted, S.prompts.total), "came with pasted content"],
+    ].concat(S.slashCommands.length ? [[num(best(S.slashCommands).count), `uses of ${esc(best(S.slashCommands).label)}, your top slash command`]] : [])
+      .map(([b, t], i) => `<div class="r tile" style="--i:${i + 6}"><b>${b}</b><small>${t}</small></div>`).join("") + `</div>` +
+    line(10, I.shortShare > 0.5 ? `${pct(I.shortShare)} of your prompts fit in ten words. You do not waste ink.` : "You like to explain yourself. Claude likes the context.") },
+
+  // Shapes of time
+  { theme: "violet", decor: "burst", html: () =>
+    hook("There is one hour you keep coming back to") +
+    `<div class="r pop hero" style="--i:1">${hh(I.peakHour)}</div>` +
+    hoursChart() +
+    r(3, `Clock type: <b>${esc(I.timeOfDay)}</b>.`) +
+    line(4, I.nightPrompts > 0 ? `${num(I.nightPrompts)} prompts landed between midnight and five. Sleep is also a tool.` : "Not one prompt between midnight and five. Healthy.") },
+
+  { theme: "ember", decor: "rings", html: () =>
+    hook("Weekends are for resting. Allegedly.") +
+    r(1, `Your week peaked on <i>${esc(I.topWeekday)}</i>.`, "lead") +
+    miniBars(weekItems, "prompts") +
+    line(3, I.weekendShare >= 0.2 ? `${pct(I.weekendShare)} of your prompts landed on a Saturday or Sunday. So much for the weekend.` : `Only ${pct(I.weekendShare)} of your prompts came on a weekend. You have boundaries.`) },
+
+  { theme: "pine", decor: "stripes", html: () =>
+    hook("You showed up") +
+    calendar() +
+    `<div class="r lead" style="--i:2">Longest streak: <i>${num(I.longestStreak)} days</i> in a row.</div>` +
+    line(3, `Biggest day: ${day(I.busiestDay.date)}, ${num(I.busiestDay.prompts)} prompts. Whatever that was, we hope it shipped.`) },
+
+  { theme: "lime", decor: "blobs", when: () => I.months.filter((m) => m > 0).length > 2, html: () =>
+    hook("Your year had a shape") +
+    r(1, `It peaked in <i>${MONTHS_LONG[I.busiestMonth]}</i>.`, "lead") +
+    miniBars(monthItems, "prompts") +
+    line(3, lastMonth < 6 ? "And the year is not over yet."
+      : firstMonth >= 6 ? `You got going in ${MONTHS_LONG[firstMonth]} and did not look back.`
+      : I.halfRatio >= 1.15 ? `${num(I.halfRatio, "dec")} times as many prompts in the second half of the year. This is becoming a habit.`
+      : I.halfRatio <= 0.87 ? "The first half of the year was busier. You came out swinging." : "Steady all year. Remarkably consistent.") },
+
+  { theme: "ink", decor: "stripes", when: () => S.sittings.count > 0, html: () =>
+    hook("How long can you go without a break?") +
+    r(1, "Your longest sitting:", "lead") +
+    `<div class="r pop hero m" style="--i:2">${hm(S.sittings.longestMs)}</div>` +
+    r(3, `A sitting ends when 30 minutes pass without a prompt. You had ${num(S.sittings.count)} of them, and a typical one lasted ${hm(S.sittings.medianMs)}.`) +
+    line(4, `Your most intense hour packed in ${num(S.sittings.peakHourPrompts)} prompts. That is one every ${Math.round(3600 / Math.max(1, S.sittings.peakHourPrompts))} seconds.`) },
+
+  { theme: "rose", decor: "rings", html: () =>
+    hook("You get around") +
+    r(1, "You worked in", "lead") +
+    `<div class="r pop hero m" style="--i:2">${num(S.projectCount)}</div>` +
+    r(3, "different folders.", "lead") +
+    toplist(S.projects, "prompts") +
+    line(9, `Number one took ${share(S.projects[0].count, projTotal)} of your prompts.` + (namedProjects ? "" : " You have a favorite, even with the names hidden.")) },
+
+  // Replies
+  { theme: "lime", decor: "blobs", win: true, html: () =>
+    windowChip(0) + hook("Claude had a lot to say") +
+    r(1, "Claude wrote back", "lead") +
+    `<div class="r pop hero" style="--i:2">${num(S.tokens.output, "compact")}</div>` +
+    r(3, "tokens.", "lead") +
+    line(4, `About ${num(I.novels)} novels. Nobody has read all of them, including you.`) +
+    r(5, `To do it, Claude read ${num(I.contextTokens, "compact")} tokens of context. Claude Code only keeps recent transcripts, so reply, tool and code numbers cover ${day(S.window.first)} to ${day(S.window.last)}. Comparisons are rough.`, "fine") },
+
+  { theme: "pine", decor: "burst", win: true, html: () =>
+    windowChip(0) + hook("What is a reply made of?") +
+    r(1, "Less talk, more action.", "lead") +
+    mix([{ label: "Doing (tool calls)", count: R.tools }, { label: "Thinking", count: R.thinking }, { label: "Talking", count: R.text }]) +
+    line(4, `For every time Claude said something, it did ${num(R.tools / Math.max(1, R.text), "dec")} things.`) },
+
+  { theme: "ember", decor: "stripes", when: () => S.window.words > 0, win: true, html: () =>
+    windowChip(0) + hook("You type short. Claude does not.") +
+    r(1, "For every word you typed, Claude wrote back", "lead") +
+    `<div class="r pop hero" style="--i:2">${num(wordsPerWord, "dec")}</div>` +
+    r(3, "words.", "lead") +
+    r(3, (R.medianTurnMs > 0 ? `A typical turn took ${secs(R.medianTurnMs)} from prompt to done. ` : "") + `Claude's longest single message ran ${num(R.longestWords)} words.`) +
+    line(4, `You: ${num(I.avgWords, "dec")} words a prompt. Claude: an essay. A fair division of labor.`) },
+
+  { theme: "violet", decor: "rings", when: () => R.phrases.length > 1, win: true, html: () =>
+    windowChip(0) + hook("Claude has catchphrases too") +
+    r(1, "What you heard most:", "lead") +
+    toplist(R.phrases, "times", { quote: true }) +
+    line(7, `&ldquo;${esc(best(R.phrases).label)}&rdquo;, ${num(best(R.phrases).count)} times. You could set your watch by it.`) },
+
+  // Tools
+  { theme: "ink", decor: "stripes", when: () => S.tools.length > 0, guess: () => S.tools, win: true, html: () =>
+    windowChip(0) + hook("Claude's toolbox, ranked") +
+    r(1, "The tools your sessions leaned on.", "lead") +
+    toplist(S.tools, "calls") +
+    line(7, `${esc(best(S.tools).label)} took ${share(best(S.tools).count, S.toolCalls)} of ${num(S.toolCalls)} calls. When in doubt, run something.`) },
+
+  { theme: "rose", decor: "burst", when: () => S.chain.max > 0, win: true, html: () =>
+    windowChip(0) + hook("One prompt can set off a lot") +
+    r(1, "Your longest chain reaction:", "lead") +
+    `<div class="r pop hero" style="--i:2">${num(S.chain.max)}</div>` +
+    r(3, "tool calls from a single prompt.", "lead") +
+    r(4, `On average each prompt set off ${num(S.toolCalls / Math.max(1, S.window.prompts), "dec")} tool calls.`) +
+    line(5, `${num(S.chain.errors)} calls came back with an error (${share(S.chain.errors, S.toolCalls)}). Claude kept going anyway.`) },
+
+  { theme: "pine", decor: "blobs", when: () => S.commands.length > 0, guess: () => S.commands, win: true, html: () =>
+    windowChip(0) + hook("In the shell, one command stayed on repeat") +
+    toplist(S.commands, "runs") +
+    line(7, `${esc(best(S.commands).label)}, ${num(best(S.commands).count)} times. Muscle memory, if Claude had muscles.`) },
+
+  { theme: "ember", decor: "rings", when: () => S.languages.length > 0, guess: () => S.languages, win: true, html: () =>
+    windowChip(0) + hook("What you actually built with") +
+    toplist(S.languages, "edits") +
+    line(7, `${num(S.lines.files)} files touched. ${esc(best(S.languages).label)} did the heavy lifting.`) },
+
+  { theme: "ink", decor: "blobs", win: true, html: () =>
+    windowChip(0) + hook("Now for the diff") +
+    r(1, "Together you added", "lead") +
+    `<div class="r pop hero m" style="--i:2"><i>+${num(S.lines.added)}</i></div>` +
+    r(3, "lines, and deleted", "lead") +
+    `<div class="r pop hero m" style="--i:4">&minus;${num(S.lines.removed)}</div>` +
+    line(5, lineRatio > 3 ? `${num(lineRatio, "dec")} lines written for every line removed. Cleanup is next year's problem.` : "You delete nearly as much as you write. Respect.") },
+
+  { theme: "lime", decor: "rings", when: () => S.time.agentMs > 0, win: true, html: () =>
+    windowChip(0) + hook("Someone kept working while you waited") +
+    r(1, "Claude was on the clock for", "lead") +
+    `<div class="r pop hero" style="--i:2">${num(hrs(S.time.agentMs))}<span style="font-size:.35em;letter-spacing:0"> hours</span></div>` +
+    r(3, `Your longest session ran to ${num(S.time.longestSessionPrompts)} prompts, with ${num(S.habits.compactions)} context compactions along the way.`) +
+    line(4, S.time.thinkingMs >= 3.6e6 ? `${num(hrs(S.time.thinkingMs))} of those hours were pure thinking. It adds up.` : "You typed for a few seconds. Claude took it from there.") +
+    r(5, "Summed over every turn, including time a turn spent waiting on a background task or on you.", "fine") },
+
+  { theme: "rose", decor: "burst", win: true, html: () =>
+    windowChip(0) + hook("You had a favorite") +
+    `<div class="r pop hero m" style="--i:2">${esc(topModel.label)}</div>` +
+    toplist(S.models.slice(1), "replies", { from: 2 }) +
+    line(8, `It answered ${share(topModel.count, modelTotal)} of the time. The others filled in.`) },
+
+  { theme: "pine", decor: "blobs", calm: true, win: true, html: () =>
+    hook("Your receipt, please") +
+    `<div class="r pop receipt" style="--i:1">
+      <h4>CLAUDE WRAPPED</h4><h5>habits, last ${S.window.days} days</h5>
+      ${[
+        ["Trips to the web", FMT.int(S.habits.webSearches + S.habits.webFetches)],
+        ["Subagents sent off", FMT.int(S.habits.agents)],
+        ["Suggestions accepted", share(S.window.suggested, S.window.prompts)],
+        ["Stop button hits", FMT.int(S.window.interrupts)],
+        ["Images pasted", FMT.int(S.window.images)],
+        ["Context compactions", FMT.int(S.habits.compactions)],
+        ["Skills invoked", FMT.int(S.habits.skills)],
+        ["Please / thanks (all year)", FMT.int(S.prompts.polite)],
+      ].map(([k, v]) => `<p><span>${k}</span><b>${v}</b></p>`).join("")}
+      <div class="code"></div>
+    </div>` +
+    line(3, `${num(S.prompts.polite)} please-or-thanks in ${num(S.prompts.total)} prompts. Claude is not keeping score. Much.`) },
+
+  { theme: "aura", decor: "aura", dur: 12, fixed: true, calm: true, style: () => I.persona.mix.map((m, i) => `--a${i + 1}:${AURA[i]}${Math.round(40 + 215 * Math.min(1, m * 2)).toString(16).padStart(2, "0")}`).join(";"), html: () =>
+    hook("Put it all together and you are") +
+    `<div class="r pop card" style="--i:3"><div class="hero s">${esc(I.persona.name)}</div>
+      <div class="body">${esc(I.persona.line)}</div>
+      <div class="traits">${I.persona.traits.map((t) => `<span>${esc(t)}</span>`).join("")}</div></div>` +
+    r(5, hasWindow ? "Based on when you prompt and which tools your sessions lean on." : "Based on when and how you prompt.", "fine") },
+
+  { theme: "ink", decor: "rings", last: true, fixed: true, calm: true, html: () =>
+    hook(`${esc(I.year)} in one card`) +
+    `<div class="r sum" style="--i:1">
+      <div class="wide"><small>Personality</small><b>${esc(I.persona.name)}</b></div>
+      <div><small>Prompts</small><b>${FMT.int(S.prompts.total)}</b></div>
+      <div><small>Active days</small><b>${FMT.int(I.activeDays)}</b></div>
+      ${S.openers.length ? `<div><small>Opening move</small><b>&ldquo;${esc(best(S.openers).label)}&rdquo;</b></div>` : ""}
+      ${S.repeats.length ? `<div><small>Most repeated</small><b>&ldquo;${esc(best(S.repeats).label)}&rdquo;</b></div>` : ""}
+      <div><small>Peak hour</small><b>${hh(I.peakHour)}</b></div>
+      <div><small>Longest streak</small><b>${I.longestStreak} days</b></div>
+      ${hasWindow && S.tools.length ? `<div><small>Top tool</small><b>${esc(best(S.tools).label)}</b></div>` : ""}
+      ${hasWindow && S.languages.length ? `<div><small>Top language</small><b>${esc(best(S.languages).label)}</b></div>` : ""}
+      ${hasWindow ? `<div><small>Top model</small><b>${esc(topModel.label)}</b></div>
+      <div><small>Lines added</small><b>${FMT.compact(S.lines.added)}</b></div>` : ""}
+    </div>` +
+    r(3, "Screenshot this one. It contains no paths or project names, and only phrases from an allowlist. Unofficial: not affiliated with Anthropic or Spotify.", "fine") +
+    `<button class="r btn" style="--i:4" id="replay">Replay</button>` },
+].filter((s) => (!s.when || s.when()) && (!s.win || hasWindow));
+
+const host = document.getElementById("slides"), bar = document.getElementById("progress");
+const THEMES = ["ink", "ember", "lime", "violet", "pine", "rose"];
+const DECORS = ["rings", "blobs", "stripes", "burst"];
+// Repeated entries are weights.
+const HOOKS = ["kicker", "kicker", "sticker", "sticker", "question", "question", "marquee", "cold"];
+const LINES = ["bar", "stamp", "bubble", "banner"];
+// No reversed-order layout: many slides read as one sentence across lead, number and lead.
+const LAYOUTS = ["center", "center", "center", "bottom", "bottom", "top", "tilt", "lean"];
+const NUMS = ["count", "count", "count", "scramble", "scramble", "slam"];
+function mulberry32(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+let rng = Math.random;
+const pick = (list, ...avoid) => { const c = list.filter((x) => !avoid.includes(x)); return c[Math.floor(rng() * c.length)]; };
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Rebuilds every slide. The same seed always gives the same variants; no two
+// neighbouring slides share a theme, line style or layout, and a hook style
+// does not return until two other slides have passed.
+function build(seed) {
+  rng = mulberry32(seed);
+  host.innerHTML = ""; bar.innerHTML = "";
+  let prev = {}, prev2 = {};
+  slides.forEach((s) => {
+    const v = {
+      theme: s.fixed ? s.theme : pick(THEMES, prev.theme),
+      decor: s.fixed ? s.decor : pick(DECORS, prev.decor),
+      hook: s.calm ? "kicker" : pick(HOOKS.concat(s.guess ? ["guess", "guess", "guess"] : []), prev.hook, prev2.hook),
+      line: pick(LINES, prev.line),
+      layout: s.calm ? "center" : pick(LAYOUTS, prev.layout),
+      num: pick(NUMS, prev.num),
+    };
+    v.base = still ? 0 : v.hook === "cold" ? 2 : v.hook === "guess" ? 1.6 : 0;
+    ctx = { hook: v.hook, line: v.line, guess: s.guess ? s.guess() : null };
+    const el = document.createElement("section");
+    el.className = `slide t-${v.theme} l-${v.layout} n-${v.num}${s.tight ? " tight" : ""}`;
+    el.style.cssText = (s.style ? s.style() + ";" : "") + `--base:${v.base}s`;
+    el.innerHTML = decor(v.decor) + s.html();
+    host.append(el);
+    s.el = el; s.v = v;
+    s.seg = bar.appendChild(document.createElement("i"));
+    prev2 = prev; prev = v;
+  });
+  document.getElementById("replay").onclick = () => { build(Math.random() * 2 ** 31 | 0); cur = -1; go(0); };
+}
+
+let cur = -1;
+const setPaused = (p) => { stage.classList.toggle("paused", p); document.getElementById("pause").textContent = p ? ">" : "II"; };
+function countUp(el, mode) {
+  const v = +el.dataset.v, f = FMT[el.dataset.f], final = f(v);
+  if (still || mode === "slam") { el.textContent = final; return; }
+  const t0 = performance.now(), dur = mode === "scramble" ? 900 : 1300;
+  const tick = (t) => {
+    if (!el.isConnected || !el.closest(".active")) return;
+    const k = Math.min(1, (t - t0) / dur);
+    el.textContent = k >= 1 ? final
+      : mode === "scramble" ? final.replace(/\d/g, () => Math.floor(Math.random() * 10))
+      : f(v * (1 - Math.pow(1 - k, 4)));
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function go(n) {
+  n = Math.max(0, Math.min(slides.length - 1, n));
+  if (n === cur) return;
+  // A paused stage freezes reveal animations at their invisible first frame,
+  // so a slide entered while paused would stay blank.
+  setPaused(false);
+  document.getElementById("tip").style.display = "none";
+  cur = n;
+  slides.forEach((s, i) => {
+    s.el.classList.toggle("active", i === n);
+    s.seg.className = i < n ? "done" : "";
+  });
+  const s = slides[n];
+  stage.style.setProperty("--chrome", getComputedStyle(s.el).getPropertyValue("--fg"));
+  void s.seg.offsetWidth; // restart the fill animation
+  s.seg.style.setProperty("--dur", (s.dur ?? 8) + s.v.base + "s");
+  s.seg.className = s.last || still ? "done" : "on";
+  setTimeout(() => { if (slides[cur] === s) s.el.querySelectorAll(".num").forEach((el) => countUp(el, s.v.num)); }, s.v.base * 1000);
+  try { history.replaceState(null, "", "#" + (n + 1)); } catch { /* sandboxed frames refuse it */ }
+}
+bar.addEventListener("animationend", (e) => { if (e.animationName === "fill") go(cur + 1); });
+
+let downAt = 0, held = false, holdTimer = 0;
+stage.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) return;
+  downAt = e.clientX; held = false;
+  holdTimer = setTimeout(() => { held = true; stage.classList.add("paused"); }, 280);
+});
+stage.addEventListener("pointerup", (e) => {
+  clearTimeout(holdTimer);
+  if (e.target.closest("button")) return;
+  if (held) { endHold(); return; }
+  const box = stage.getBoundingClientRect();
+  go(cur + ((downAt - box.left) / box.width < 0.3 ? -1 : 1));
+});
+// Ends a hold-to-pause. Also runs when the pointer leaves the stage or is cancelled,
+// where no pointerup arrives and the story would otherwise stay frozen.
+function endHold() {
+  clearTimeout(holdTimer);
+  if (!held) return;
+  held = false;
+  if (document.getElementById("pause").textContent === "II") stage.classList.remove("paused");
+}
+stage.addEventListener("pointercancel", endHold);
+stage.addEventListener("pointerleave", endHold);
+document.getElementById("pause").addEventListener("click", () => setPaused(!stage.classList.contains("paused")));
+addEventListener("keydown", (e) => {
+  if (e.target.closest?.("button")) return; // Space and Enter belong to the focused button
+  if (e.key === "ArrowRight" || e.key === " ") go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1);
+  else if (e.key.toLowerCase() === "p") setPaused(!stage.classList.contains("paused"));
+});
+
+const tip = document.getElementById("tip");
+stage.addEventListener("pointermove", (e) => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  const box = stage.getBoundingClientRect();
+  tip.textContent = t.dataset.tip;
+  tip.style.display = "block";
+  const half = tip.offsetWidth / 2 + 6;
+  tip.style.left = Math.max(half, Math.min(box.width - half, e.clientX - box.left)) + "px";
+  tip.style.top = e.clientY - box.top + "px";
+});
+stage.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+
+const seedParam = new URLSearchParams(location.search).get("seed");
+build(seedParam ? +seedParam : Math.random() * 2 ** 31 | 0);
+go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

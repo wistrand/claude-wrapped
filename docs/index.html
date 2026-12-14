@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Claude Wrapped turns your local Claude Code history into a tap-through year in review, as one self-contained HTML file.">
+<title>Claude Wrapped</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#15102a;--paper:#f6f1ff;--lime:#d9f84f;--ember:#ff4f2e;--violet:#6a2bff;--pine:#0d3b34;--rose:#fbc4e0;--plum:#35109a}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--paper);font-family:"Helvetica Neue",Helvetica,"Segoe UI",Inter,Arial,system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--lime)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
+code{background:#ffffff1a;padding:.1em .35em;border-radius:.3em;font-size:.92em}
+section{padding:72px 24px}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(3.2rem,11vw,8rem);font-weight:900;line-height:.86;letter-spacing:-.055em}
+h1 i{font-style:normal;color:var(--lime)}
+h2{font-size:clamp(2rem,5vw,3.4rem);font-weight:900;line-height:1;letter-spacing:-.035em;margin-bottom:.6em}
+h3{font-size:1.15rem;font-weight:900;margin-bottom:.3em}
+p{max-width:62ch}
+.kicker{font-size:.82rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin-bottom:1.2em}
+.lede{font-size:clamp(1.15rem,2.2vw,1.5rem);font-weight:600;margin-top:1.4em;max-width:30em}
+
+.hero{position:relative;overflow:hidden;min-height:min(92vh,760px);display:flex;align-items:center}
+.hero::before{content:"";position:absolute;width:min(56vw,600px);aspect-ratio:1;right:-22vw;top:-24vw;border-radius:50%;border:clamp(28px,5vw,64px) solid var(--lime)}
+.hero::after{content:"";position:absolute;width:min(40vw,380px);aspect-ratio:1;left:-12vw;bottom:-14vw;border-radius:50%;border:clamp(20px,3.5vw,44px) solid #ffffff2e}
+.hero .wrap{position:relative;z-index:1;width:100%}
+.cta{display:inline-block;margin-top:2em;background:var(--lime);color:var(--ink);font-weight:900;text-decoration:none;padding:.85em 1.5em;border-radius:99em}
+.sticker{display:inline-block;background:var(--ember);color:var(--ink);font-weight:900;padding:.5em .9em;border-radius:.5em;rotate:-3deg;margin-bottom:1.6em}
+
+.band{background:var(--lime);color:var(--ink);overflow:hidden;white-space:nowrap;padding:.7em 0;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.band div{display:inline-flex;animation:marq 30s linear infinite}
+.band span::after{content:"//";margin:0 1.2em;opacity:.45}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;margin-top:2em}
+.card{aspect-ratio:9/16;border-radius:20px;padding:13% 9%;display:flex;flex-direction:column;justify-content:center;gap:.7em;position:relative;overflow:hidden;background:var(--bg);color:var(--fg);font-size:clamp(.8rem,1.5vw,.95rem)}
+.card>*{position:relative}
+.card::before{content:"";position:absolute;border-radius:50%;background:var(--ac);width:62%;aspect-ratio:1;right:-26%;bottom:-12%}
+.card .k{font-size:.72em;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.card .l{font-size:1.35em;font-weight:800;line-height:1.08;letter-spacing:-.02em}
+.card .n{font-size:4.2em;font-weight:900;line-height:.9;letter-spacing:-.055em}
+.card .p{font-size:1.02em;font-weight:900;line-height:1.2;border-left:.28em solid var(--ac);padding-left:.6em}
+.card .stamp{align-self:flex-start;border:.2em solid var(--ac);border-radius:.35em;padding:.5em .7em;rotate:-2.5deg;text-transform:uppercase;font-weight:900;font-size:.9em;line-height:1.2}
+.card ol{list-style:none;display:flex;flex-direction:column;gap:.5em;font-weight:800}
+.card li{display:flex;justify-content:space-between;border-bottom:.18em solid #0000002b;padding-bottom:.3em}
+.card li:first-child{font-size:1.5em;font-weight:900;border-color:var(--ac)}
+.c1{--bg:var(--ember);--fg:#1c0b2b;--ac:#fff3d6}
+.c2{--bg:var(--lime);--fg:#1a1330;--ac:var(--violet)}
+.c3{--bg:var(--violet);--fg:#f6f1ff;--ac:var(--lime)}
+.c4{--bg:var(--rose);--fg:var(--plum);--ac:var(--ember)}
+.c2::before,.c4::before{right:auto;left:-30%;bottom:auto;top:-14%}
+.bub{align-self:flex-start;max-width:85%;background:#ffffff26;padding:.55em .8em;border-radius:1.1em 1.1em 1.1em .2em;font-weight:700}
+.bub.me{align-self:flex-end;background:var(--ac);color:#1a1330;border-radius:1.1em 1.1em .2em 1.1em;font-weight:900;font-size:1.5em}
+.bub.me small{font-size:.5em;margin-left:.4em}
+.note{font-size:.85rem;opacity:.7;margin-top:1.2em}
+
+.alt{background:var(--paper);color:var(--ink)}
+.alt a{color:var(--violet)}
+.alt code{background:#15102a14}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px 36px;margin-top:1.4em}
+.grid div{border-top:.22em solid var(--violet);padding-top:.8em}
+.pine{background:var(--pine);color:var(--rose)}
+.pine .grid div{border-color:#ff8a4c}
+pre{background:#00000059;color:var(--paper);padding:1.1em 1.3em;border-radius:14px;overflow-x:auto;margin:1.2em 0;font-size:.95rem;line-height:1.6}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:1.6em 0;font-weight:900}
+.flow span{background:var(--violet);color:var(--paper);padding:.55em 1em;border-radius:99em}
+.flow b{opacity:.5}
+table{border-collapse:collapse;width:100%;margin-top:1.2em;font-size:.98rem}
+th,td{text-align:left;padding:.65em .8em .65em 0;border-bottom:1px solid #15102a2e;vertical-align:top}
+th{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase}
+ul.plain{list-style:none;display:grid;gap:.6em;margin-top:1em}
+ul.plain li{padding-left:1.2em;position:relative;max-width:70ch}
+ul.plain li::before{content:"";position:absolute;left:0;top:.55em;width:.5em;height:.5em;border-radius:50%;background:currentColor;opacity:.6}
+footer{padding:40px 24px 64px;font-size:.9rem;opacity:.75}
+@media (prefers-reduced-motion:reduce){.band div{animation:none}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="sticker">Unofficial. Runs on your machine.</div>
+    <h1>Claude<br><i>Wrapped</i></h1>
+    <p class="lede">Your year with Claude Code as a tap-through story: one big number per card, a punchline after each, and a personality type at the end. Built from the history already on your disk, written to a single HTML file.</p>
+    <a class="cta" href="#run">Make yours</a>
+  </div>
+</section>
+
+<div class="band" aria-hidden="true"><div>
+  <span>Prompts</span><span>Streaks</span><span>Top tools</span><span>Catchphrases</span><span>Peak hour</span><span>Chain reactions</span><span>Your tell</span><span>The receipt</span>
+  <span>Prompts</span><span>Streaks</span><span>Top tools</span><span>Catchphrases</span><span>Peak hour</span><span>Chain reactions</span><span>Your tell</span><span>The receipt</span>
+</div></div>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">What you get</div>
+    <h2>A story, not a dashboard</h2>
+    <p>Each card sets up a question, reveals a number, and lands a line about it. The look of every card is drawn at random on each load, so no two viewings play the same.</p>
+    <div class="cards">
+      <div class="card c1">
+        <div class="k">First, the big number</div>
+        <div class="l">You asked Claude for something</div>
+        <div class="n">12,480</div>
+        <div class="l">times.</div>
+        <div class="p">Claude never once said it was busy.</div>
+      </div>
+      <div class="card c2">
+        <div class="k">Every prompt starts somewhere</div>
+        <ol><li><span>fix</span><span>940</span></li><li><span>add</span><span>712</span></li><li><span>run</span><span>455</span></li><li><span>why</span><span>301</span></li></ol>
+        <div class="stamp">940 times, something happened because you said &ldquo;fix&rdquo;.</div>
+      </div>
+      <div class="card c3">
+        <div class="k">Claude asked. You answered.</div>
+        <div class="bub">Want me to go ahead with that?</div>
+        <div class="bub me">yes<small>&times; 803</small></div>
+        <div class="bub">Should I rewrite the whole thing?</div>
+        <div class="bub me">no<small>&times; 212</small></div>
+      </div>
+      <div class="card c4">
+        <div class="k">Put it all together and you are</div>
+        <div class="n" style="font-size:2.5em;line-height:.95">Night Owl Builder</div>
+        <div class="p">Files changed when you showed up.</div>
+      </div>
+    </div>
+    <p class="note">The cards above are illustrations with made-up numbers. The real page animates, advances on tap, and pauses on hold.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="kicker">On the cards</div>
+    <h2>What it finds out about you</h2>
+    <div class="grid">
+      <div><h3>Prompts</h3><p>How many, how long, your favorite opening verb, the phrases you type word for word, how often you say yes or no, and the word that gives you away.</p></div>
+      <div><h3>Time</h3><p>Peak hour, the shape of your week and your year, a calendar of every day, your longest streak and your longest sitting without a break.</p></div>
+      <div><h3>Replies</h3><p>What an answer is made of (doing, thinking, talking), how many words come back for each one you type, and Claude's own stock phrases.</p></div>
+      <div><h3>Tools and code</h3><p>Top tools and shell commands, the most tool calls a single prompt set off, languages edited, lines added and removed, models used.</p></div>
+      <div><h3>Habits</h3><p>Printed as a receipt: web lookups, subagents, accepted suggestions, stop-button hits, and how often you said please.</p></div>
+      <div><h3>Personality</h3><p>A type built from when you prompt and which tools your sessions lean on, with a summary card to screenshot.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <div class="kicker">Clone, run, open</div>
+    <h2>Make yours</h2>
+    <p>You need <a href="https://nodejs.org">Node.js</a> 22.18 or newer and a machine where you have used Claude Code. There is nothing to install: no dependencies and no compile step.</p>
+<pre>git clone https://github.com/wistrand/claude-wrapped.git
+cd claude-wrapped
+node wrapped.ts
+xdg-open dist/claude-wrapped.html    # or open the file in any browser</pre>
+    <p>Tap or click the right side to go forward, the left side to go back. Hold to pause. Arrow keys and space work too. Replay at the end reshuffles the look.</p>
+    <div class="flow"><span>history + transcripts</span><b>&rarr;</b><span>collect</span><b>&rarr;</b><span>audit</span><b>&rarr;</b><span>derive</span><b>&rarr;</b><span>one HTML file</span></div>
+    <p>The script reads <code>~/.claude/history.jsonl</code> and <code>~/.claude/projects</code>, reduces them to counts, checks the result, and inlines it into a page that needs no server and makes no network requests.</p>
+  </div>
+</section>
+
+<section class="pine">
+  <div class="wrap">
+    <div class="kicker">Made to be shared</div>
+    <h2>Private by construction</h2>
+    <p>Your transcripts hold prompts, source code, paths and the names of things you would not post. None of that reaches the page.</p>
+    <div class="grid">
+      <div><h3>Counts and fixed labels only</h3><p>A tool, command, language or phrase is shown only if it is on an allowlist in the source. Everything else is counted under a generic label or dropped.</p></div>
+      <div><h3>Project names hidden</h3><p>Folders appear as Project 1, Project 2 and so on. A flag, <code>node wrapped.ts --show-projects</code>, shows real names for a copy you keep to yourself.</p></div>
+      <div><h3>It checks itself</h3><p>Before writing anything, an audit walks every string in the output and stops the run if one did not come from an allowlist, or if your home path or user name appears.</p></div>
+      <div><h3>Your own words, your call</h3><p>The built-in lists are generic. A local file, <code>wrapped.local.json</code>, adds your own commands, languages, phrases and please-words. It is ignored by git, and entries that look like paths or addresses are refused.</p></div>
+      <div><h3>Nothing leaves your machine</h3><p>No uploads, no analytics, no external fonts or scripts. The output folder is ignored by git.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="kicker">Good to know</div>
+    <h2>Limits</h2>
+    <table>
+      <tr><th>Limit</th><th>Why</th></tr>
+      <tr><td>Reply, tool and code numbers cover only recent weeks</td><td>Claude Code deletes session transcripts after a retention period (<code>cleanupPeriodDays</code> in its settings, 30 days by default). Prompt history is kept for the whole year, so prompt and time cards are complete. Cards built from transcripts are marked with the window they cover.</td></tr>
+      <tr><td>It may break on other Claude Code versions</td><td>The data files are undocumented. The parser was written against the files of one installation.</td></tr>
+      <tr><td>No "top 1% of users"</td><td>There is no population to compare with, and the page does not invent one.</td></tr>
+      <tr><td>English prompts work best</td><td>Opening verbs, repeated phrases and tell words are matched against English lists. Add your own in <code>wrapped.local.json</code>.</td></tr>
+    </table>
+    <h2 style="margin-top:1.6em">For contributors</h2>
+    <ul class="plain">
+      <li><code>README.md</code> covers usage. <code>CLAUDE.md</code> is the entry point for coding agents and lists the rules that must hold.</li>
+      <li><code>agent_docs/</code> has the architecture, the privacy design, known traps in the data files, and notes on how Spotify Wrapped presents data.</li>
+      <li>Adding a card means counting something in <code>src/collect.ts</code> and adding one entry to the slide list in <code>src/template.html</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Claude Wrapped is an independent hobby project. It is not affiliated with, endorsed by, or sponsored by Anthropic or Spotify. "Claude" and "Claude Code" are trademarks of Anthropic, PBC. "Spotify" and "Spotify Wrapped" are trademarks of Spotify AB. The names are used only to describe what the tool reads and the format it borrows from. Licensed under the Apache License 2.0.</div>
+</footer>
+
+</body>
+</html>

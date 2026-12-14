@@ -1,0 +1,12 @@
+# Build output: contains personal usage numbers
+dist/
+
+# Personal allowlist additions: every word in it can appear on the page
+wrapped.local.json
+
+# Local Claude Code state and hook logs
+.claude/
+
+# Editor and OS files
+*~
+.DS_Store
