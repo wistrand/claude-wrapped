@@ -55,6 +55,7 @@ Check a new slide under at least two seeds.
 - Never put prompt text, file paths, URLs, command arguments, ids or account details into `Stats`. The only prompt text allowed is a whole prompt that exactly equals an entry of `REPEATS` in `src/privacy.ts`.
 - Every string in `Stats` that originates from user data must be produced by a label function in `src/privacy.ts`.
 - Always run `audit()` on the collected stats before anything is written. Never weaken it to make a run pass; extend an allowlist instead.
+- Never read, stat or list user files outside the Claude config directory (`~/.claude`, or `CLAUDE_CONFIG_DIR`). The only other inputs are the repo's own files and `wrapped.local.json`. Paths found in the data are text to classify, never locations to visit: no probing project folders, no `.git` lookups, no running `git`.
 - Project names stay hidden unless `--show-projects` is passed.
 - The page must stay self-contained: no external fonts, scripts, images or requests.
 - A slide whose numbers come from transcripts must carry the window chip (`windowChip()` in `src/template.html`) and set `win: true`, because transcripts cover only the retention window and may be absent entirely.
