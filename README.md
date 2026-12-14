@@ -7,7 +7,10 @@ ending in a personality type and a summary card you can screenshot.
 It reads your local Claude Code data and writes one self-contained HTML file. Nothing is
 uploaded, and the page makes no network requests.
 
-A project page with sample cards is in [docs/index.html](docs/index.html).
+[![Four sample cards: a big prompt count, top opening verbs, a yes/no chat, and a personality type](docs/screenshot.png)](https://wistrand.github.io/claude-wrapped/)
+
+Project page: <https://wistrand.github.io/claude-wrapped/>. The cards in the screenshot
+use made-up numbers.
 
 ## Quick start
 
